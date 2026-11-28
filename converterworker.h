@@ -18,11 +18,13 @@ class ConverterWorker : public QThread
 {
     Q_OBJECT
 public:
-    explicit ConverterWorker(std::string threadId, QObject *parent = nullptr)
-        : QThread(parent)
-        , threadId(threadId) {};
+    explicit ConverterWorker(QObject *parent = nullptr)
+        : QThread(parent){};
     std::string threadId;
     std::string filePath;
+    std::string filePathRenamed;
+    std::string outputPath;
+    std::string outputFormat;
 
 protected:
     void run();
@@ -30,6 +32,7 @@ protected:
 private:
     // Funzioni
     int convert();
+    std::string cambiaEstensione();
 
 signals:
     void progress(std::string threadId, std::string filePath);

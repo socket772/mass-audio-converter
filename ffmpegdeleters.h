@@ -5,6 +5,7 @@
 extern "C" {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
+#include <libavutil/audio_fifo.h>
 #include <libswresample/swresample.h>
 }
 
@@ -60,6 +61,11 @@ struct AVPacketFreer
             av_packet_free(&pkt);
     }
 };
+struct AVAudioFifoFreer {
+    void operator()(AVAudioFifo* fifo) const {
+        if (fifo) av_audio_fifo_free(fifo);
+    }
+};
 
 using InputFormatContextPtr = std::unique_ptr<AVFormatContext, AVFormatInputCloser>;
 using OutputFormatContextPtr = std::unique_ptr<AVFormatContext, AVFormatOutputFreer>;
@@ -67,6 +73,7 @@ using CodecContextPtr = std::unique_ptr<AVCodecContext, AVCodecContextFreer>;
 using SwrContextPtr = std::unique_ptr<SwrContext, SwrContextFreer>;
 using FramePtr = std::unique_ptr<AVFrame, AVFrameFreer>;
 using PacketPtr = std::unique_ptr<AVPacket, AVPacketFreer>;
+using AudioFifoPtr = std::unique_ptr<AVAudioFifo, AVAudioFifoFreer>;
 } // namespace FFmpegUtils
 
 #endif // FFMPEGDELETERS_H

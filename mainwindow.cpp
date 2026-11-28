@@ -126,7 +126,9 @@ void MainWindow::startProcessButton()
     }
 
     for (int i = 0; i < formData.threadsNumber; ++i) {
-        ConverterWorker *worker = new ConverterWorker(std::to_string(i));
+        ConverterWorker *worker = new ConverterWorker();
+        worker->threadId = std::to_string(i);
+        worker->outputFormat = ui->formatComboBox->currentText().toStdString();
 
         connect(worker,
                 &ConverterWorker::progress,
