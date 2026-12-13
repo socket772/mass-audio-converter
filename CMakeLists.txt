@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.19)
 project(mass-audio-converter LANGUAGES CXX)
 
+# Genera il compile_commands.json per l'autocompletamento
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Widgets LinguistTools)
 
 # Aggiungo ffmpeg

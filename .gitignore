@@ -152,3 +152,6 @@ compile_commands.json
 *creator.user*
 
 *_qmlcache.qrc
+
+# File mancante da ignorare
+/cmake_install.cmake
