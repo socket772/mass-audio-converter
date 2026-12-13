@@ -1,0 +1,30 @@
+[
+  {
+    "label": "Debug: Build",
+    "command": "cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build",
+  },
+  {
+    "label": "Debug: Build & Run",
+    "command": "cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON && cmake --build build && ./build/mass-audio-converter",
+  },
+  {
+    "label": "Release: Build",
+    "command": "cmake -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-release",
+  },
+  {
+    "label": "Release: Build & Run",
+    "command": "cmake -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build-release && ./build-release/mass-audio-converter",
+  },
+  {
+    "label": "Clang-Tidy (All Sources)",
+    "command": "mkdir -p build/tidy && sed 's/-mno-direct-extern-access//g' build/compile_commands.json > build/tidy/compile_commands.json && find . -path './build*' -prune -o -name '*.cpp' -print0 | xargs -0 clang-tidy -p build/tidy",
+  },
+  {
+    "label": "Open in Qt Designer",
+    "command": "designer6 \"$ZED_FILE\"",
+  },
+  {
+    "label": "Qt: Update Translations (lupdate)",
+    "command": "cmake --build build --target update_translations",
+  },
+]

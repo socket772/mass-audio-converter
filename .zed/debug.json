@@ -1,0 +1,13 @@
+[
+  {
+    "label": "Debug mass-audio-converter",
+    "adapter": "GDB",
+    "program": "$ZED_WORKTREE_ROOT/build/mass-audio-converter",
+    "request": "launch",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "build": {
+      "command": "cmake",
+      "args": ["--build", "build"],
+    },
+  },
+]
