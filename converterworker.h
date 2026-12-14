@@ -18,8 +18,7 @@ class ConverterWorker : public QThread
 {
     Q_OBJECT
 public:
-    explicit ConverterWorker(QObject *parent = nullptr)
-        : QThread(parent){};
+    explicit ConverterWorker(QObject *parent = nullptr) : QThread(parent) {};
     std::string threadId;
     std::string filePath;
     std::string filePathRenamed;

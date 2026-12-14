@@ -1,10 +1,10 @@
 #include "converterworker.h"
 #include "ffmpegdeleters.h"
 #include "utils.h"
+#include <filesystem>
 #include <qdebug.h>
 #include <qlogging.h>
 #include <string>
-#include <filesystem>
 
 using namespace FFmpegUtils;
 
@@ -39,29 +39,29 @@ int ConverterWorker::convert()
 {
     // 0. GENERAZIONE PERCORSO DI OUTPUT
     // Sostituisce l'estensione del file originale con outputFormat (es. ".ogg" o "ogg").
-    std::filesystem::path finalPath = std::filesystem::path(outputPath) / std::filesystem::path(filePath).filename();
+    std::filesystem::path finalPath =
+        std::filesystem::path(outputPath) / std::filesystem::path(filePath).filename();
     finalPath.replace_extension(outputFormat);
     filePathRenamed = finalPath.string();
 
-    qInfo().noquote() << QString::fromStdString(threadId)
-                             + " -> Percorso del nuovo file: "
-                             + QString::fromStdString(filePathRenamed);
+    qInfo().noquote() << QString::fromStdString(threadId) + " -> Percorso del nuovo file: " +
+                             QString::fromStdString(filePathRenamed);
 
     // 1. APERTURA FILE DI INPUT
     AVFormatContext *rawInputCtx = nullptr;
     if (avformat_open_input(&rawInputCtx, filePath.c_str(), nullptr, nullptr) < 0) {
-        qWarning().noquote() << QString::fromStdString(threadId)
-        + " -> Impossibile aprire l'header: "
-            + QString::fromStdString(filePath);
+        qWarning().noquote() << QString::fromStdString(threadId) +
+                                    " -> Impossibile aprire l'header: " +
+                                    QString::fromStdString(filePath);
         return 1;
     }
     // Affida il puntatore grezzo allo smart pointer RAII per la chiusura automatica.
     InputFormatContextPtr inputContext(rawInputCtx);
 
     if (avformat_find_stream_info(inputContext.get(), nullptr) < 0) {
-        qWarning().noquote() << QString::fromStdString(threadId)
-        + " -> Impossibile leggere gli stream: "
-            + QString::fromStdString(filePath);
+        qWarning().noquote() << QString::fromStdString(threadId) +
+                                    " -> Impossibile leggere gli stream: " +
+                                    QString::fromStdString(filePath);
         return 1; // RAII chiuderà automaticamente inputContext
     }
 
@@ -74,10 +74,11 @@ int ConverterWorker::convert()
     // 2. CREAZIONE CONTESTO DI OUTPUT
     // Deduce automaticamente formato/muxer e codec predefinito dall'estensione di filePathRenamed.
     AVFormatContext *rawOutputCtx = nullptr;
-    if (avformat_alloc_output_context2(&rawOutputCtx, nullptr, nullptr, filePathRenamed.c_str()) < 0
-        || !rawOutputCtx) {
-        qWarning().noquote() << QString::fromStdString(threadId)
-        + " -> Impossibile allocare l'output context";
+    if (avformat_alloc_output_context2(&rawOutputCtx, nullptr, nullptr, filePathRenamed.c_str()) <
+            0 ||
+        !rawOutputCtx) {
+        qWarning().noquote() << QString::fromStdString(threadId) +
+                                    " -> Impossibile allocare l'output context";
         return 1;
     }
     OutputFormatContextPtr outputContext(rawOutputCtx);
@@ -138,19 +139,15 @@ int ConverterWorker::convert()
         // API FFmpeg 7.0+: interroga l'encoder sui formati di campioni supportati
         const enum AVSampleFormat *supported_sample_fmts = nullptr;
         int num_sample_fmts = 0;
-        avcodec_get_supported_config(nullptr,
-                                     encoder,
-                                     AV_CODEC_CONFIG_SAMPLE_FORMAT,
-                                     0,
-                                     (const void **) &supported_sample_fmts,
-                                     &num_sample_fmts);
+        avcodec_get_supported_config(nullptr, encoder, AV_CODEC_CONFIG_SAMPLE_FORMAT, 0,
+                                     (const void **)&supported_sample_fmts, &num_sample_fmts);
 
         encCtx->sample_fmt = (supported_sample_fmts && num_sample_fmts > 0)
                                  ? supported_sample_fmts[0]
                                  : AV_SAMPLE_FMT_FLTP;
 
         // Unità temporale dell'audio: 1 tick = 1 campione (1 / sample_rate)
-        encCtx->time_base = (AVRational) {1, encCtx->sample_rate};
+        encCtx->time_base = (AVRational){1, encCtx->sample_rate};
         outStream->time_base = encCtx->time_base;
 
         // Alcuni contenitori (MP4, M4A, MKV) richiedono gli extradata nell'header globale
@@ -167,14 +164,8 @@ int ConverterWorker::convert()
         // --- RESAMPLER ---
         // Converte i campioni dal formato interno del decoder a quello richiesto dall'encoder
         SwrContext *rawSwr = nullptr;
-        swr_alloc_set_opts2(&rawSwr,
-                            &encCtx->ch_layout,
-                            encCtx->sample_fmt,
-                            encCtx->sample_rate,
-                            &decCtx->ch_layout,
-                            decCtx->sample_fmt,
-                            decCtx->sample_rate,
-                            0,
+        swr_alloc_set_opts2(&rawSwr, &encCtx->ch_layout, encCtx->sample_fmt, encCtx->sample_rate,
+                            &decCtx->ch_layout, decCtx->sample_fmt, decCtx->sample_rate, 0,
                             nullptr);
 
         SwrContextPtr swr(rawSwr);
@@ -184,7 +175,8 @@ int ConverterWorker::convert()
         // --- BUFFER FIFO ---
         // Risolve la discrepanza tra dimensione frame del decoder (es. MP3 = 1152 campioni)
         // e dimensione frame richiesta dall'encoder (es. Vorbis/OGG = 64 campioni).
-        AudioFifoPtr fifo(av_audio_fifo_alloc(encCtx->sample_fmt, encCtx->ch_layout.nb_channels, 1));
+        AudioFifoPtr fifo(
+            av_audio_fifo_alloc(encCtx->sample_fmt, encCtx->ch_layout.nb_channels, 1));
         if (!fifo)
             continue;
 
@@ -200,24 +192,24 @@ int ConverterWorker::convert()
     }
 
     if (decoders.empty()) {
-        qWarning().noquote() << QString::fromStdString(threadId)
-        + " -> Nessuna traccia audio convertibile trovata";
+        qWarning().noquote() << QString::fromStdString(threadId) +
+                                    " -> Nessuna traccia audio convertibile trovata";
         return 1;
     }
 
     // 4. APERTURA FILE E SCRITTURA HEADER
     if (!(outputContext->oformat->flags & AVFMT_NOFILE)) {
         if (avio_open(&outputContext->pb, filePathRenamed.c_str(), AVIO_FLAG_WRITE) < 0) {
-            qWarning().noquote() << QString::fromStdString(threadId)
-            + " -> Impossibile aprire il file di output: "
-                + QString::fromStdString(filePathRenamed);
+            qWarning().noquote() << QString::fromStdString(threadId) +
+                                        " -> Impossibile aprire il file di output: " +
+                                        QString::fromStdString(filePathRenamed);
             return 1;
         }
     }
 
     if (avformat_write_header(outputContext.get(), nullptr) < 0) {
-        qWarning().noquote() << QString::fromStdString(threadId)
-        + " -> Impossibile scrivere l'header di output";
+        qWarning().noquote() << QString::fromStdString(threadId) +
+                                    " -> Impossibile scrivere l'header di output";
         return 1;
     }
 
@@ -252,16 +244,14 @@ int ConverterWorker::convert()
                     av_frame_get_buffer(convertedFrame.get(), 0);
 
                     // Converte i campioni nel formato dell'encoder
-                    int convertedSamples = swr_convert(swr,
-                                                       convertedFrame->data,
-                                                       convertedFrame->nb_samples,
-                                                       (const uint8_t **) decodedFrame->data,
-                                                       decodedFrame->nb_samples);
+                    int convertedSamples =
+                        swr_convert(swr, convertedFrame->data, convertedFrame->nb_samples,
+                                    (const uint8_t **)decodedFrame->data, decodedFrame->nb_samples);
 
                     // Accoda i campioni convertiti all'interno della FIFO
                     if (convertedSamples > 0) {
                         av_audio_fifo_realloc(fifo, av_audio_fifo_size(fifo) + convertedSamples);
-                        av_audio_fifo_write(fifo, (void **) convertedFrame->data, convertedSamples);
+                        av_audio_fifo_write(fifo, (void **)convertedFrame->data, convertedSamples);
                     }
 
                     // Rilascia i buffer dei frame temporanei per il prossimo giro
@@ -270,7 +260,8 @@ int ConverterWorker::convert()
 
                     // Determina la dimensione richiesta dall'encoder.
                     // Se frame_size == 0 (es. WAV/PCM), l'encoder accetta qualsiasi dimensione.
-                    int frameSize = encCtx->frame_size > 0 ? encCtx->frame_size : av_audio_fifo_size(fifo);
+                    int frameSize =
+                        encCtx->frame_size > 0 ? encCtx->frame_size : av_audio_fifo_size(fifo);
 
                     // Finché la FIFO contiene abbastanza campioni per riempire un frame completo,
                     // estrae esattamente 'frameSize' campioni e li comprime.
@@ -282,7 +273,7 @@ int ConverterWorker::convert()
                         av_frame_get_buffer(outFrame.get(), 0);
 
                         // Preleva 'frameSize' campioni dalla FIFO
-                        av_audio_fifo_read(fifo, (void **) outFrame->data, frameSize);
+                        av_audio_fifo_read(fifo, (void **)outFrame->data, frameSize);
 
                         // Assegna un PTS continuo e preciso basato sui campioni processati
                         outFrame->pts = nextPts[idx];
@@ -292,9 +283,9 @@ int ConverterWorker::convert()
                         if (avcodec_send_frame(encCtx, outFrame.get()) >= 0) {
                             while (avcodec_receive_packet(encCtx, outPacket.get()) >= 0) {
                                 outPacket->stream_index = outStreamIdx;
-                                av_packet_rescale_ts(outPacket.get(),
-                                                     encCtx->time_base,
-                                                     outputContext->streams[outStreamIdx]->time_base);
+                                av_packet_rescale_ts(
+                                    outPacket.get(), encCtx->time_base,
+                                    outputContext->streams[outStreamIdx]->time_base);
                                 av_interleaved_write_frame(outputContext.get(), outPacket.get());
                                 av_packet_unref(outPacket.get());
                             }
@@ -325,15 +316,14 @@ int ConverterWorker::convert()
             outFrame->sample_rate = encCtx->sample_rate;
             av_frame_get_buffer(outFrame.get(), 0);
 
-            av_audio_fifo_read(fifo, (void **) outFrame->data, remaining);
+            av_audio_fifo_read(fifo, (void **)outFrame->data, remaining);
             outFrame->pts = nextPts[idx];
             nextPts[idx] += remaining;
 
             if (avcodec_send_frame(encCtx, outFrame.get()) >= 0) {
                 while (avcodec_receive_packet(encCtx, outPacket.get()) >= 0) {
                     outPacket->stream_index = outStreamIdx;
-                    av_packet_rescale_ts(outPacket.get(),
-                                         encCtx->time_base,
+                    av_packet_rescale_ts(outPacket.get(), encCtx->time_base,
                                          outputContext->streams[outStreamIdx]->time_base);
                     av_interleaved_write_frame(outputContext.get(), outPacket.get());
                     av_packet_unref(outPacket.get());
@@ -346,8 +336,7 @@ int ConverterWorker::convert()
         avcodec_send_frame(encCtx, nullptr);
         while (avcodec_receive_packet(encCtx, outPacket.get()) >= 0) {
             outPacket->stream_index = outStreamIdx;
-            av_packet_rescale_ts(outPacket.get(),
-                                 encCtx->time_base,
+            av_packet_rescale_ts(outPacket.get(), encCtx->time_base,
                                  outputContext->streams[outStreamIdx]->time_base);
             av_interleaved_write_frame(outputContext.get(), outPacket.get());
             av_packet_unref(outPacket.get());
@@ -357,9 +346,9 @@ int ConverterWorker::convert()
     // Scrive la chiusura del file (indici finali, durata)
     av_write_trailer(outputContext.get());
 
-    qInfo().noquote() << QString::fromStdString(threadId)
-                             + " -> Conversione completata con successo: "
-                             + QString::fromStdString(filePathRenamed);
+    qInfo().noquote() << QString::fromStdString(threadId) +
+                             " -> Conversione completata con successo: " +
+                             QString::fromStdString(filePathRenamed);
 
     return 0;
 }

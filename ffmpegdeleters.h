@@ -61,9 +61,12 @@ struct AVPacketFreer
             av_packet_free(&pkt);
     }
 };
-struct AVAudioFifoFreer {
-    void operator()(AVAudioFifo* fifo) const {
-        if (fifo) av_audio_fifo_free(fifo);
+struct AVAudioFifoFreer
+{
+    void operator()(AVAudioFifo *fifo) const
+    {
+        if (fifo)
+            av_audio_fifo_free(fifo);
     }
 };
 
