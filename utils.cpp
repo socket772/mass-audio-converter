@@ -34,7 +34,7 @@ int finishedThreads = 0;
 /*
  * Stampa di debug per formDataStruct
  */
-std::string prettyFormData(formDataStruct formData)
+std::string prettyFormData(const formDataStruct &formData)
 {
     std::string temp = "false";
     if (formData.overwrite)
@@ -60,7 +60,7 @@ bool isSupportedFormat(std::string fileExtension)
  * Questa funzione ottiene una lista filtrata di tutti i file in una cartella, non in modo ricorsivo
  * il filtro è preso da formatsList
  */
-std::vector<std::string> filteredFilesFolder(std::string folderPath)
+std::vector<std::string> filteredFilesFolder(const std::string &folderPath)
 {
     std::vector<std::string> filteredFiles;
     for (const auto &entry : std::filesystem::directory_iterator(folderPath)) {

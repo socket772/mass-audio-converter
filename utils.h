@@ -27,8 +27,8 @@ extern std::mutex sharedMutex;
 extern int finishedThreads;
 
 // Variabili locali
-std::string prettyFormData(formDataStruct formData);
-std::vector<std::string> filteredFilesFolder(std::string folderPath);
+std::string prettyFormData(const formDataStruct &formData);
+std::vector<std::string> filteredFilesFolder(const std::string &folderPath);
 int getPidCrossPlatform();
 std::string getThreadId();
 bool isSupportedFormat(std::string fileExtension);

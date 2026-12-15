@@ -18,7 +18,7 @@ public:
     ~MainWindow() override;
 
 private slots:
-    void openFilePicker(QString mode);
+    void openFilePicker(const QString &mode);
     void updateSliderLabel(qint64 threads);
     void startProcessButton();
     void lockUi();

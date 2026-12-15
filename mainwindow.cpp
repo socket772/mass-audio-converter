@@ -52,7 +52,7 @@ MainWindow::~MainWindow() { delete ui; }
 /*
  * Apri il file picker, seleziona se di input o di output
  */
-void MainWindow::openFilePicker(QString mode)
+void MainWindow::openFilePicker(const QString &mode)
 {
     QString filePath =
         QFileDialog::getExistingDirectory(this, tr("file_picker_select_folder"), "./");
@@ -122,8 +122,8 @@ void MainWindow::startProcessButton()
         worker->outpuFileFormat = ui->formatComboBox->currentText().toStdString();
 
         connect(worker, &ConverterWorker::progress, this,
-                [this](std::string threadId, std::string inputFilePath) {
-                    ui->logText->append(QString::fromStdString(threadId + "->" + inputFilePath));
+                [this](const std::string &threadId, const std::string &inputFilePath) {
+                    ui->logText->append(QString::fromStdString(threadId + "->" += inputFilePath));
                     ui->progressBar->setValue(ui->progressBar->value() + 1);
                 });
 
