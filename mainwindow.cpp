@@ -118,11 +118,12 @@ void MainWindow::startProcessButton()
     for (int i = 0; i < formData.threadsNumber; ++i) {
         ConverterWorker *worker = new ConverterWorker();
         worker->threadId = std::to_string(i);
-        worker->outputFormat = ui->formatComboBox->currentText().toStdString();
+        worker->outputFolderPath = ui->outputFolderTextEdit->toPlainText().toStdString();
+        worker->outpuFileFormat = ui->formatComboBox->currentText().toStdString();
 
         connect(worker, &ConverterWorker::progress, this,
-                [this](std::string threadId, std::string filePath) {
-                    ui->logText->append(QString::fromStdString(threadId + "->" + filePath));
+                [this](std::string threadId, std::string inputFilePath) {
+                    ui->logText->append(QString::fromStdString(threadId + "->" + inputFilePath));
                     ui->progressBar->setValue(ui->progressBar->value() + 1);
                 });
 

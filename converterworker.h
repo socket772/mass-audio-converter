@@ -20,10 +20,10 @@ class ConverterWorker : public QThread
 public:
     explicit ConverterWorker(QObject *parent = nullptr) : QThread(parent) {};
     std::string threadId;
-    std::string filePath;
-    std::string filePathRenamed;
-    std::string outputPath;
-    std::string outputFormat;
+    std::string inputFilePath;
+    std::string outputFilePath;
+    std::string outputFolderPath;
+    std::string outpuFileFormat;
 
 protected:
     void run();
